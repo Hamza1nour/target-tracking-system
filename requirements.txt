@@ -1,0 +1,19 @@
+# Core
+numpy
+opencv-python
+scikit-learn
+
+# Deep learning / face recognition
+deepface
+tensorflow
+torch
+torchvision
+
+# YOLO
+ultralytics
+
+# Tracking
+deep-sort-realtime
+
+# Utilities
+matplotlib

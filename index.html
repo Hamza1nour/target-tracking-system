@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Target Tracking System</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.5.4/socket.io.min.js"></script>
+
+    <style>
+        body {
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a0a;
+            margin: 0;
+            padding: 20px;
+            color: #ffffff;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 28px;
+            letter-spacing: 2px;
+            color: #ffcc00;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 10px;
+            height: calc(100vh - 100px);
+        }
+
+        .camera-block {
+            background: #141414;
+            padding: 10px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.7);
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .camera-block.active {
+            border: 2px solid #00ff00;
+            box-shadow: 0 0 25px #00ff00;
+        }
+
+        .camera-block h2 {
+            margin: 0 0 8px;
+            font-size: 16px;
+            text-align: center;
+            color: #aaaaaa;
+        }
+
+        .status {
+            font-weight: bold;
+            margin-bottom: 8px;
+            font-size: 16px;
+            text-align: center;
+        }
+
+        .status.detected {
+            color: #00ff00;
+            animation: pulse 1s infinite alternate;
+        }
+
+        .status.detected::before {
+            content: "🎯 ";
+        }
+
+        .status.none {
+            color: #666666;
+        }
+
+        img {
+            width: 100%;
+            flex-grow: 1;
+            border-radius: 10px;
+            object-fit: cover;
+        }
+
+        #notifications {
+            margin-top: 15px;
+            font-size: 13px;
+            color: #888888;
+            max-height: 120px;
+            overflow-y: auto;
+            background: #111111;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        #notifications p {
+            margin: 4px 0;
+        }
+
+        @keyframes pulse {
+            from {
+                text-shadow: 0 0 5px #00ff00;
+            }
+            to {
+                text-shadow: 0 0 20px #00ff00;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🎯 Target Tracking System</h1>
+
+    <div class="grid">
+        {% for cam_id, status in camera_status.items() %}
+            <div id="block-{{ cam_id }}" class="camera-block">
+                <h2>Camera {{ cam_id }}</h2>
+
+                <div
+                    id="status-{{ cam_id }}"
+                    class="status {% if 'detected' in status|lower or 'tracking' in status|lower %}detected{% else %}none{% endif %}">
+                    {{ status }}
+                </div>
+
+                <img
+                    src="{{ url_for('video_feed', cam_id=cam_id) }}"
+                    alt="Camera {{ cam_id }} feed">
+            </div>
+        {% endfor %}
+    </div>
+
+    <div id="notifications"></div>
+
+    <script>
+        const socket = io();
+
+        socket.on("target_event", function (data) {
+            const statusDiv = document.getElementById("status-" + data.camera_id);
+            const blockDiv = document.getElementById("block-" + data.camera_id);
+            const notifDiv = document.getElementById("notifications");
+
+            const statusText = String(data.status || "");
+            const statusLower = statusText.toLowerCase();
+            const isActive =
+                statusLower.includes("detected") ||
+                statusLower.includes("tracking");
+
+            if (statusDiv && blockDiv) {
+                statusDiv.textContent = statusText;
+
+                if (isActive) {
+                    statusDiv.className = "status detected";
+                    blockDiv.classList.add("active");
+                } else {
+                    statusDiv.className = "status none";
+                    blockDiv.classList.remove("active");
+                }
+            }
+
+            const message =
+                "Camera " +
+                data.camera_id +
+                " → " +
+                statusText +
+                " (Frame " +
+                data.frame_count +
+                ")";
+
+            const p = document.createElement("p");
+            p.textContent = message;
+            notifDiv.appendChild(p);
+            notifDiv.scrollTop = notifDiv.scrollHeight;
+        });
+    </script>
+</body>
+</html>
